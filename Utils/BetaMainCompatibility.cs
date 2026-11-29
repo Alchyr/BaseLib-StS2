@@ -149,10 +149,10 @@ public static class BetaMainCompatibility
     /// <summary>
     /// Compatibility extension for versions above 114 where owner Node was added
     /// </summary>
-    public static long PushHotkeyPressedBindingCompatibility(this NHotkeyManager hotkeyManager, string hotkey,
+    public static void PushHotkeyPressedBindingCompatibility(this NHotkeyManager hotkeyManager, string hotkey,
         Node owner, Action action, long sequence = 0)
     {
-        return _pushHotkeyPressedBinding.Invoke<long>(hotkeyManager, hotkey, owner, action, sequence);
+        _pushHotkeyPressedBinding.Invoke(hotkeyManager, hotkey, owner, action, sequence);
     }
     private static VariableMethod _pushHotkeyPressedBinding = new(
         (typeof(NHotkeyManager), nameof(NHotkeyManager.PushHotkeyPressedBinding),
