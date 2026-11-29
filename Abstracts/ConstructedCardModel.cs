@@ -86,6 +86,15 @@ public abstract class ConstructedCardModel(
         _constructedDynamicVars.Add(new DamageVar(baseVal, ValueProp.Move).WithUpgrade(upgrade));
         return this;
     }
+    
+    /// <summary>
+    /// Generates a <seealso cref="DamageVar"/>DamageVar with given base value and props.
+    /// </summary>
+    protected ConstructedCardModel WithDamage(int baseVal, ValueProp props, int upgrade = 0)
+    {
+        _constructedDynamicVars.Add(new DamageVar(baseVal, props).WithUpgrade(upgrade));
+        return this;
+    }
 
     /// <summary>
     /// Generates a <seealso cref="CardsVar"/>CardsVar with given base value.
@@ -374,7 +383,7 @@ public abstract class ConstructedCardModel(
         return WithTip(new TooltipSource(card =>
         {
             var tipCard = ModelDb.Card<T>().ToMutable();
-            if (card.IsUpgraded) tipCard.UpgradeInternal();
+            if (card.IsUpgraded) tipCard.UpgradeInternalCompatibility();
             if (tipCard is T t) modifyTipCard?.Invoke(t, card);
             return HoverTipFactory.FromCard(tipCard);
         }));

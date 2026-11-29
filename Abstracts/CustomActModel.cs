@@ -90,7 +90,8 @@ public abstract class CustomActModel : ActModel, ICustomModel, ISceneConversions
                 0 => Act1Ancients,
                 1 => Act2Ancients,
                 2 => Act3Ancients,
-                _ => throw new Exception("Override AllAncients for acts with a non-basegame act number.")
+                _ => throw new Exception($"Unable to auto-generate AllAncients for act index {Index} for class [{GetType().FullName}]; " +
+                                         $"override AllAncients for acts with a non-basegame act number.")
             };
         }
     }
