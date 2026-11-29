@@ -21,9 +21,9 @@
         <PackageId>Alchyr.Sts2.BaseLib</PackageId>
         <Title>BaseLib-StS2</Title>
         <Description>Mod for Slay the Spire 2 providing utilities and features for other mods.</Description>
-        <Version>3.4.8</Version>
+        <Version>3.4.9</Version>
         <Authors>Alchyr</Authors>
-        <PackageReleaseNotes>Beta compatibility prep, act 1 ancient support, removal of some older obsolete compatibility methods, many small fixes</PackageReleaseNotes>
+        <PackageReleaseNotes>Update compat fixes, disable act 1 ancients in Blitz, mod config improvements, fool goes before custom characters in compendium</PackageReleaseNotes>
         <PackageTags>c#</PackageTags>
         <NoWarn>$(NoWarn);NU5128;MSB3270</NoWarn>
 
