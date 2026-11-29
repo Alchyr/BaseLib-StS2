@@ -160,7 +160,7 @@ internal static class CreditsNav
     {
         if (_confirmBinding == null) return;
         foreach (var a in ConfirmActions)
-            NHotkeyManager.Instance?.RemoveHotkeyPressedBinding(a, creditsScreen, _confirmBinding);
+            NHotkeyManager.Instance?.RemoveHotkeyPressedBindingCompatibility(a, creditsScreen, _confirmBinding);
         _confirmBinding = null;
     }
 

@@ -132,10 +132,10 @@ public static class BetaMainCompatibility
     /// <summary>
     /// Compatibility extension for versions above 114 where owner Node was added
     /// </summary>
-    public static long RemoveHotkeyPressedBindingCompatibility(this NHotkeyManager hotkeyManager, string hotkey,
+    public static void RemoveHotkeyPressedBindingCompatibility(this NHotkeyManager hotkeyManager, string hotkey,
         Node owner, Action action)
     {
-        return _removeHotkeyPressedBinding.Invoke<long>(hotkeyManager, hotkey, owner, action);
+        _removeHotkeyPressedBinding.Invoke(hotkeyManager, hotkey, owner, action);
     }
     private static VariableMethod _removeHotkeyPressedBinding = new(
         (typeof(NHotkeyManager), nameof(NHotkeyManager.RemoveHotkeyPressedBinding),
@@ -160,7 +160,10 @@ public static class BetaMainCompatibility
             [0, 1, 2, 3]),
         (typeof(NHotkeyManager), nameof(NHotkeyManager.PushHotkeyPressedBinding),
             [typeof(string), typeof(Action), typeof(long)],
-            [0, 2, 3])
+            [0, 2, 3]),
+        (typeof(NHotkeyManager), nameof(NHotkeyManager.PushHotkeyPressedBinding),
+            [typeof(string), typeof(Action)],
+            [0, 2])
     );
     
     /// <summary>
