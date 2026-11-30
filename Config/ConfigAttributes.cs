@@ -82,6 +82,12 @@ public class ConfigHoverTipsByDefaultAttribute : Attribute;
 public class HoverTipsByDefaultAttribute : ConfigHoverTipsByDefaultAttribute;
 
 /// <summary>
+/// This property will be saved and loaded with JSON serialization instead of string conversion.
+/// </summary>
+[AttributeUsage(AttributeTargets.Property)]
+public class ConfigSerializeAttribute : Attribute;
+
+/// <summary>
 /// Completely ignores this property. It will not be loaded or saved, and will not be shown for auto-generated UI.<br/>
 /// Intended for properties that aren't configuration options at all.
 /// </summary>
