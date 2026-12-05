@@ -1,0 +1,9 @@
+{
+  "BASELIB-CUSTOM_TEMPORARY_POWER_MODEL.DOWN.description": "تُنقص [gold]قوة[/gold] لفترة.",
+  "BASELIB-CUSTOM_TEMPORARY_POWER_MODEL.DOWN.smartDescription": "اخسر [blue]{Amount:abs()}[/blue] [gold]{TemporaryPowerTitle}[/gold] حتى نهاية {UntilEndOfOtherSideTurn:cond:دورك|دور أعدائك}.{Repeat:cond:>0?\\nتدوم [blue]{Repeat:diff()}[/blue] إضافية {Repeat:plural:دور|أدوار}.|}",
+  "BASELIB-CUSTOM_TEMPORARY_POWER_MODEL.UP.description": "تزيد [gold]قوة[/gold] لفترة.",
+  "BASELIB-CUSTOM_TEMPORARY_POWER_MODEL.UP.smartDescription": "اكسب [blue]{Amount:abs()}[/blue] [gold]{TemporaryPowerTitle}[/gold] حتى نهاية {UntilEndOfOtherSideTurn:cond:دورك|دور أعدائك}.{Repeat:cond:>0?\\nتدوم [blue]{Repeat:diff()}[/blue] إضافية {Repeat:plural:دور|أدوار}.|}",
+  "BASELIB-CUSTOM_TEMPORARY_POWER_MODEL.description": "تطبّق قوة على مخلوق مؤقتًا.",
+  "BASELIB-CUSTOM_TEMPORARY_POWER_MODEL.smartDescription": "تطبّق قوة على مخلوق مؤقتًا.",
+  "BASELIB-CUSTOM_TEMPORARY_POWER_MODEL.title": "قوة مؤقتة"
+}
