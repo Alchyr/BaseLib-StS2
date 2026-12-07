@@ -55,9 +55,9 @@ public sealed class CustomMessageWrapper : INetMessage
     {
         messageBuffer.RegisterMessageHandler<CustomMessageWrapper>(HandleCustomMessage);
     }
-    internal static void Unregister(INetGameService messageBuffer)
+    internal static void Unregister(INetGameService? messageBuffer)
     {
-        messageBuffer.UnregisterMessageHandler<CustomMessageWrapper>(HandleCustomMessage);
+        messageBuffer?.UnregisterMessageHandler<CustomMessageWrapper>(HandleCustomMessage);
     }
     
     
