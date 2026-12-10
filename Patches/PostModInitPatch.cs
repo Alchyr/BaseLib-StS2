@@ -196,7 +196,16 @@ class PostModInitPatch
 
     private static void CheckSpecialSpireField(FieldInfo field)
     {
-        Type fType = field.FieldType;
+        Type fType;
+        try
+        {
+            fType = field.FieldType;
+        }
+        catch (TypeLoadException ex)
+        {
+            BaseLibMain.Logger.Warn($"Skipping static field {field.DeclaringType?.FullName}.{field.Name} in {field.Module.Assembly.GetName().Name}: {ex.Message}");
+            return;
+        }
                 
         if (!fType.IsGenericType)
             return;
