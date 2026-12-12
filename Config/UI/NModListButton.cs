@@ -19,6 +19,7 @@ public partial class NModListButton : NButton
     private bool _isButtonDown;
     private bool IsSelectedMod { get; set; }
     public string ModName { get; private set; }
+    public ModConfig? Config { get; private set; }
 
     private readonly Color _textNormal = new(0.7f, 0.7f, 0.7f);
     private readonly Color _textHover = Colors.White;
@@ -31,9 +32,11 @@ public partial class NModListButton : NButton
     private TextureRect? _controllerIconRect;
     private bool _isHotkeyIconVisible = false;
 
-    public NModListButton(string modName)
+    public NModListButton(string modName, ModConfig? config)
     {
         ModName = modName;
+        Config = config;
+        
         Name = $"ModButton_{modName}";
         CustomMinimumSize = new Vector2(0f, 66f);
         SizeFlagsHorizontal = SizeFlags.ExpandFill;

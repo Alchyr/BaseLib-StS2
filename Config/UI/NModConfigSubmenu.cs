@@ -34,7 +34,7 @@ public partial class NModConfigSubmenu : NSubmenu
     private const double AutosaveDelay = 5;
 
     // Every entry that can appear in the list. Filtering rebuilds the buttons from this list.
-    private readonly Dictionary<string, ModConfig?> _modEntries = [];
+    private readonly List<(string, ModConfig?)> _modEntries = [];
 
     private bool _isUsingController;
     private double _navRepeatTimer;
@@ -94,8 +94,7 @@ public partial class NModConfigSubmenu : NSubmenu
         _modListFilter.TextSubmitted += _ =>
         {
             var topButton = _modListVbox?.GetChildren().OfType<NModListButton>().FirstOrDefault();
-            if (topButton == null) return;
-            if (_modEntries[topButton.ModName] is not { } config) return;
+            if (topButton?.Config is not { } config) return;
 
             ModButtonClicked(topButton, config);
             if (_modListFilter.HasFocus())
@@ -165,7 +164,7 @@ public partial class NModConfigSubmenu : NSubmenu
     private void InitializeModList()
     {
         foreach (var modConfig in ModConfigRegistry.GetAll().Where(mod => mod.VisibleInModList()))
-            _modEntries.Add(GetModTitle(modConfig), modConfig);
+            _modEntries.Add((GetModTitle(modConfig), modConfig));
 
         PopulateModList();
     }
@@ -199,7 +198,7 @@ public partial class NModConfigSubmenu : NSubmenu
             if (filter.Length > 0 && !modName.Contains(filter, StringComparison.OrdinalIgnoreCase))
                 continue;
 
-            var modButton = new NModListButton(modName);
+            var modButton = new NModListButton(modName, modConfig);
             _modListVbox.AddChild(modButton);
             buttons.Add(modButton);
 
