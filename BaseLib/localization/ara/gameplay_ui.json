@@ -1,0 +1,6 @@
+{
+  "BASELIB-COMBAT_REWARD_CARD_TRANSFORM": "حوّل {Upgrade:and مطوّرة |}{cards:plural:بطاقة|{} بطاقات}",
+  "BASELIB-COMBAT_REWARD_CARD_UPGRADE": "طوّر {cards:plural:بطاقة|{} بطاقات}.",
+  "BASELIB-COMBAT_REWARD_RANDOM_CARD_UPGRADE": "طوّر بطاقة عشوائية.",
+  "BASELIB-MOD_SOURCE.title": "WhatMod"
+}
