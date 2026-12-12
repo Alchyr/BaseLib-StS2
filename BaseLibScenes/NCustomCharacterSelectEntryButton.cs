@@ -1,6 +1,5 @@
 using System.Reflection;
 using BaseLib.Abstracts;
-using BaseLibCompatibilityHelper.BaseLibCompatibilityHelperCode.Intermediary;
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Models;
@@ -11,9 +10,17 @@ using MegaCrit.Sts2.Core.Nodes.Screens.CharacterSelect;
 namespace BaseLib.BaseLibScenes;
 
 /// <summary>
+/// Compatibility for v0.111.1 definition of SelectCharacter.
+/// </summary>
+internal interface ICharSelectButtonCompatibility
+{
+    void SelectCharacter(NCharacterSelectButton charSelectButton, CharacterModel characterModel);
+}
+
+/// <summary>
 /// Internal adapter that reuses the vanilla character select button scene for a custom entry.
 /// </summary>
-internal sealed class NCustomCharacterSelectEntryButton : SelectButtonDelegateIntermediary
+internal sealed class NCustomCharacterSelectEntryButton : ICharacterSelectButtonDelegate, ICharSelectButtonCompatibility
 {
     private const string ButtonScenePath = "res://scenes/screens/char_select/char_select_button.tscn";
 
@@ -57,7 +64,7 @@ internal sealed class NCustomCharacterSelectEntryButton : SelectButtonDelegateIn
     public NCharacterSelectButton Button { get; }
 
     /// <inheritdoc />
-    public override StartRunLobby Lobby => _screen.Lobby;
+    public StartRunLobby Lobby => _screen.Lobby;
 
     /// <summary>
     /// Whether this entry is currently locked.
@@ -105,9 +112,14 @@ internal sealed class NCustomCharacterSelectEntryButton : SelectButtonDelegateIn
         }
     }
 
-    public override void SelectCharacter(NCharacterSelectButton charSelectButton)
+    public void SelectCharacter(NCharacterSelectButton charSelectButton)
     {
         _onSelected(this);
+    }
+
+    public void SelectCharacter(NCharacterSelectButton charSelectButton, CharacterModel characterModel)
+    {
+        SelectCharacter(charSelectButton);
     }
 
     private void ApplyVisuals()

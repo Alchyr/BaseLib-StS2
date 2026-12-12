@@ -6,9 +6,7 @@
   "version": "v3.4.9",
   "has_pck": true,
   "has_dll": true,
-  "min_game_version": "0.107.1",
-  "dependencies": [
-    {"id": "BaseLibCompatibilityHelper", "min_version": "0.0.0"}
-  ],
+  "min_game_version": "0.111.1",
+  "dependencies": [ ],
   "affects_gameplay": false
 }
