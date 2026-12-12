@@ -181,11 +181,11 @@ public static class NRewardButtonEvents
     /// <summary>
     /// Invoked whenever a NRewardButton gets focused by the player
     /// </summary>
-    public static event Action<NRewardButton> Focused;
+    public static event Action<NRewardButton>? Focused;
     /// <summary>
     /// Invoked whenever a NRewardButton gets unfocused by the player
     /// </summary>
-    public static event Action<NRewardButton> Unfocused;
+    public static event Action<NRewardButton>? Unfocused;
     
     [HarmonyPatch(typeof(NRewardButton), "OnFocus")]
     [HarmonyPostfix]
