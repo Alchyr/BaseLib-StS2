@@ -138,7 +138,7 @@ public class WeightedList<T> : IList<T>
     /// <inheritdoc />
     public void Insert(int index, T item)
     {
-        Insert(index, item, 1);
+        Insert(index, item, item is IWeighted weighted ? weighted.Weight : 1);
     }
     
     /// <summary>
