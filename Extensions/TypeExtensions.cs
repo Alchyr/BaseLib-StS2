@@ -245,7 +245,7 @@ public static class TypeExtensions
     /// <summary>
     /// Determines if the two types are either identical, or are both generic 
     /// parameters or generic types with generic parameters in the same
-    ///  locations (generic parameters match any other generic paramter,
+    ///  locations (generic parameters match any other generic parameter,
     /// but NOT concrete types).
     /// </summary>
     private static bool IsSimilarType(this Type thisType, Type? type)
