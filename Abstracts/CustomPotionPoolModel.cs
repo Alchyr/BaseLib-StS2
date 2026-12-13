@@ -17,7 +17,7 @@ public abstract class CustomPotionPoolModel : PotionPoolModel, ICustomModel, ICu
     protected override IEnumerable<PotionModel> GenerateAllPotions() => []; //Content added through ModHelper.ConcatModelsFromMods
 
     /// <summary>
-    /// You shouldn't need this (just use SharedRelicPool), but it is allowed.
+    /// You shouldn't need this (just use SharedPotionPool), but it is allowed.
     /// </summary>
     public virtual bool IsShared => false;
 
