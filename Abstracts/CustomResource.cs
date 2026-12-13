@@ -1244,6 +1244,7 @@ public abstract class CustomResource(string id)
 
     /// <summary>
     /// Called to spend this resource. Defaults to behaving the same as calling <see cref="ModifyAmount"/> with negative amount,
+    /// adds the spend event to combat history,
     /// then triggers <seealso cref="BaseLibHooks.AfterSpendCustomResource{T}"/>.
     /// Used for effects that spend this resource other than a card cost.
     /// If not optional and amount is insufficient, will spend all remaining amount and return true.
@@ -1271,6 +1272,10 @@ public abstract class CustomResource(string id)
         }
         
         ModifyAmount(-amount);
+        if (amount != 0)
+        {
+            CombatManager.Instance.History.Add(combatState, new CustomResourceSpentEntry<T>(amount, spender, combatState, CombatManager.Instance.History));
+        }
         await BaseLibHooks.AfterSpendCustomResource(combatState, thisT, spender, amount);
         
         return true;

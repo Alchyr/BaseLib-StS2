@@ -57,9 +57,9 @@ public sealed class CustomTargetedMessageWrapper() : IRunLocationTargetedMessage
     {
         messageBuffer.RegisterMessageHandler<CustomTargetedMessageWrapper>(HandleCustomMessage);
     }
-    internal static void Unregister(RunLocationTargetedMessageBuffer messageBuffer)
+    internal static void Unregister(RunLocationTargetedMessageBuffer? messageBuffer)
     {
-        messageBuffer.UnregisterMessageHandler<CustomTargetedMessageWrapper>(HandleCustomMessage);
+        messageBuffer?.UnregisterMessageHandler<CustomTargetedMessageWrapper>(HandleCustomMessage);
     }
 
     private static void HandleCustomMessage(CustomTargetedMessageWrapper message, ulong senderId)

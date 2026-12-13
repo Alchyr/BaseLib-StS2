@@ -8,6 +8,7 @@ using BaseLib.Utils.Patching;
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Debug;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
@@ -63,12 +64,18 @@ public class CustomPiles
     {
         if (!CustomPileProviders.ContainsKey(pileType)) return Vector2.Zero;
 
-        if (card == null || card.Model == null) return Vector2.Zero;
-
-        var pile = GetCustomPile(card.Model.Owner.PlayerCombatState, pileType);
-        if (pile == null) throw new Exception($"CustomPile {pileType} does not exist");
-
-        return pile.GetTargetPosition(card.Model, size);
+        CustomPile? pile;
+        if (card?.Model?.Owner == null)
+        {
+            var localPlayer = LocalContext.TryGetMe();
+            if (localPlayer == null) return Vector2.Zero;
+            
+            pile = GetCustomPile(localPlayer.PlayerCombatState, pileType);
+            return pile?.GetDefaultPosition(size) ?? throw new Exception($"CustomPile {pileType} does not exist");
+        }
+        
+        pile = GetCustomPile(card.Model.Owner.PlayerCombatState, pileType);
+        return pile?.GetTargetPosition(card.Model, size) ?? throw new Exception($"CustomPile {pileType} does not exist");
     }
 
     public static NCard? FindOnTable(CardModel card, PileType pileType)

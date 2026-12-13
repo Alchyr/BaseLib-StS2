@@ -56,12 +56,20 @@ public static class CustomContentDictionary
         var poolAttribute = modelType.GetCustomAttribute<PoolAttribute>()
             ?? throw new Exception($"Model {modelType.FullName} must be marked with a PoolAttribute to determine which pool to add it to.");
 
-        if (!IsValidPool(modelType, poolAttribute.PoolType))
+        var poolType = poolAttribute.PoolType;
+
+        if (poolType == null)
         {
-            throw new Exception($"Model {modelType.FullName} is assigned to incorrect type of pool {poolAttribute.PoolType.FullName}.");
+            BaseLibMain.Logger.Info($"Model {modelType.FullName} is assigned to an unknown pool and will be skipped.");
+            return;
         }
         
-        ModHelper.AddModelToPool(poolAttribute.PoolType, modelType);
+        if (!IsValidPool(modelType, poolType))
+        {
+            throw new Exception($"Model {modelType.FullName} is assigned to incorrect type of pool {poolType.FullName}.");
+        }
+        
+        ModHelper.AddModelToPool(poolType, modelType);
     }
 
     public static void AddEncounter(CustomEncounterModel encounter)

@@ -313,11 +313,21 @@ public abstract partial class ModConfig
             foreach (var property in ConfigProperties)
             {
                 var value = property.GetValue(null);
-                var converter = TypeDescriptor.GetConverter(property.PropertyType);
-                var stringValue = converter.ConvertToInvariantString(value);
+                string? stringVal = null;
 
-                if (stringValue != null)
-                    values.Add(property.Name, stringValue);
+                if (property.GetCustomAttribute<ConfigSerializeAttribute>() != null)
+                {
+                    stringVal = JsonSerializer.Serialize(value, property.PropertyType);
+                    BaseLibMain.Logger.Info($"Json serialized: '{stringVal}'");
+                }
+                else
+                {
+                    var converter = TypeDescriptor.GetConverter(property.PropertyType);
+                    stringVal = converter.ConvertToInvariantString(value);
+                }
+
+                if (stringVal != null)
+                    values.Add(property.Name, stringVal);
                 else
                 {
                     ModConfigLogger.Warn(
@@ -466,8 +476,16 @@ public abstract partial class ModConfig
     {
         try
         {
-            var converter = TypeDescriptor.GetConverter(property.PropertyType);
-            var configVal = converter.ConvertFromInvariantString(value);
+            object? configVal = null;
+            if (property.GetCustomAttribute<ConfigSerializeAttribute>() != null)
+            {
+                configVal = JsonSerializer.Deserialize(value, property.PropertyType);
+            }
+            else
+            {
+                var converter = TypeDescriptor.GetConverter(property.PropertyType);
+                configVal = converter.ConvertFromInvariantString(value);
+            }
 
             if (configVal == null)
             {

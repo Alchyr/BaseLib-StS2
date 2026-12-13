@@ -1,0 +1,9 @@
+{
+  "BASELIB-CHOOSE_GENERIC": "اختر {Amount:plural:بطاقة|[blue]{}[/blue] بطاقات}.",
+  "BASELIB-DECK": "المجموعة",
+  "BASELIB-DISCARD_PILE": "كومة المهملات",
+  "BASELIB-DRAW_PILE": "كومة السحب",
+  "BASELIB-EXHAUST_PILE": "كومة الاستهلاك",
+  "BASELIB-HAND": "اليد",
+  "BASELIB-TO_TRANSFORM_AND_UPGRADE": "اختر {Amount:plural:بطاقة|[blue]{}[/blue] بطاقات} لـ[gold]تحويلها[/gold] و[gold]تطويرها[/gold]."
+}

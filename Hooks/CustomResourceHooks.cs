@@ -1,5 +1,7 @@
 ﻿using BaseLib.Abstracts;
+using BaseLib.Extensions;
 using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Combat.History;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Models;
 
@@ -45,4 +47,26 @@ public interface IModifyResourceCostInCombat<T> where T : CustomResource
 public interface IAfterSpendResource<T> where T : CustomResource
 {
     Task AfterSpendResource(ICombatState combatState, T resource, AbstractModel? spender, int amount);
+}
+
+/// <summary>
+/// Combat history event that is added whenever a non-zero quantity of a custom resource is spent.
+/// <seealso cref="CustomResource.Spend"/>
+/// </summary>
+public class CustomResourceSpentEntry<T>(int amount, AbstractModel? spender, 
+    ICombatState combatState, CombatHistory history) :
+#pragma warning disable CS8604 // Possible null reference argument.
+    CombatHistoryEntry(spender?.GetModelOwner(), combatState.RoundNumber, combatState.CurrentSide, history, combatState.Players) where T : CustomResource
+#pragma warning restore CS8604 // Possible null reference argument.
+{
+    /// <summary>
+    /// The amount that was spent.
+    /// </summary>
+    public int Amount { get; } = amount;
+
+    /// <inheritdoc />
+    public override string Description
+    {
+        get => Actor?.Player?.Character.Id.Entry + $" spent {Amount} {typeof(T).Name}";
+    }
 }

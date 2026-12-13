@@ -34,9 +34,20 @@ public abstract class CustomPile : CardPile
     /// For something like the exhaust pile where cards have an exhaust effect applied rather than using the normal card pile transition.
     /// Will be ignored if CardsVisible is true due to the necessity of allowing an NCard to be created.
     /// </summary>
-    public virtual bool NeedsCustomTransitionVisual { get => false; }
+    public virtual bool NeedsCustomTransitionVisual => false;
 
-    public abstract Vector2 GetTargetPosition(CardModel model, Vector2 size);
+    /// <summary>
+    /// The position a given CardModel should be transitioned to/from.
+    /// If your pile has a constant position, you can override only GetDefaultPosition instead.
+    /// </summary>
+    public virtual Vector2 GetTargetPosition(CardModel model, Vector2 viewportSize) => GetDefaultPosition(viewportSize);
+    
+    /// <summary>
+    /// The default position when no CardModel is available ex. NCardFlyShuffleVfx
+    /// Note that when this method is called it is assumed the card being moved is for the local player,
+    /// as it cannot be determined whose card it is.
+    /// </summary>
+    public virtual Vector2 GetDefaultPosition(Vector2 viewportSize) => Vector2.Zero;
 
     public virtual NCard? GetNCard(CardModel card)
     {

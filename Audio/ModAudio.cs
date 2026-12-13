@@ -63,12 +63,14 @@ public static class ModAudio
         //Music/ambience are played through Main bus which only applies master volume
         SoundType.Music => SaveManager.Instance.SettingsSave.VolumeBgm,
         SoundType.Ambience => SaveManager.Instance.SettingsSave.VolumeAmbience,
-        _ => 1 //Doesn't use sfx volume as sfx bus already applies sfx volume
+        SoundType.Sfx => SaveManager.Instance.SettingsSave.VolumeSfx,
+        _ => 1
     };
 
     private static StringName BusForSound(SoundType soundType) => soundType switch
     {
-        SoundType.Sfx => SfxBus,
+        //SoundType.Sfx => SfxBus, use Master bus for everything, as sfx bus is not controlled correctly.
+        //Both ambience and sfx sliders set its volume.
         _ => MasterBus
     };
 
@@ -177,7 +179,8 @@ public static class ModAudio
             {
                 SoundType.Music => SaveManager.Instance.SettingsSave.VolumeBgm,
                 SoundType.Ambience => SaveManager.Instance.SettingsSave.VolumeAmbience,
-                _ => SaveManager.Instance.SettingsSave.VolumeSfx
+                SoundType.Sfx => SaveManager.Instance.SettingsSave.VolumeSfx,
+                _ => 1
             } < 0)
             return null;
         

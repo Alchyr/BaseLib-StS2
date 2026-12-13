@@ -23,8 +23,6 @@ public abstract class CustomCardPoolModel : CardPoolModel, ICustomModel, ICustom
     /// Back image of a card. Not required; basegame cards all use the same frames, colored using a shader.
     /// Ancient rarity uses a separate frame that ignores this logic.
     /// </summary>
-    /// <param name="card"></param>
-    /// <returns></returns>
     public virtual Texture2D? CustomFrame(CustomCardModel card)
     {
         return null;
