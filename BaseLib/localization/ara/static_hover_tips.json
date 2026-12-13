@@ -1,0 +1,22 @@
+{
+  "BASELIB-BUNDLED_REWARDS.description": "يمكنك اختيار [gold]كل[/gold] مكافآت هذه المجموعة أو [gold]لا شيء[/gold] منها فقط.",
+  "BASELIB-BUNDLED_REWARDS.title": "مكافآت مجمّعة",
+  "BASELIB-EXCLUSIVE_REWARDS.description": "يمكنك اختيار [blue]1[/blue] مكافأة فقط من هذه المجموعة.",
+  "BASELIB-EXCLUSIVE_REWARDS.title": "مكافآت حصرية",
+  "BASELIB-EXHAUSTIVE.description": "[gold]تُستهلك[/gold] هذه البطاقة بعد [blue]X[/blue] استخدامات.",
+  "BASELIB-EXHAUSTIVE.smartDescription": "[gold]تُستهلك[/gold] هذه البطاقة بعد {Exhaustive:cond:>1?[blue]{Exhaustive}[/blue] |}{Exhaustive:plural:استخدام|استخدامات}.",
+  "BASELIB-EXHAUSTIVE.smartTitle": "استنفاد {Exhaustive}",
+  "BASELIB-EXHAUSTIVE.title": "الاستنفاد",
+  "BASELIB-PERSIST.description": "تعود هذه البطاقة إلى يدك في أول [blue]X[/blue] مرات تُلعب فيها كل دور.",
+  "BASELIB-PERSIST.smartDescription": "تعود هذه البطاقة إلى يدك في أول {Persist:cond:>1?[blue]{Persist}[/blue] |}{Persist:plural:مرة|مرات} تُلعب فيها كل دور.",
+  "BASELIB-PERSIST.smartTitle": "ثبات {Persist}",
+  "BASELIB-PERSIST.title": "الثبات",
+  "BASELIB-REFUND.description": "عند إنفاق طاقة على هذه البطاقة، يُسترد منها حتى [blue]X[/blue].",
+  "BASELIB-REFUND.smartDescription": "عند إنفاق طاقة على هذه البطاقة، يُسترد منها حتى [blue]{Refund}[/blue].",
+  "BASELIB-REFUND.smartTitle": "استرداد {Refund}",
+  "BASELIB-REFUND.title": "استرداد",
+  "BASELIB-SCRY.description": "انظر إلى أعلى [blue]X[/blue] بطاقات في [gold]كومة السحب[/gold]. يمكنك التخلص من أي منها.",
+  "BASELIB-SCRY.smartDescription": "انظر إلى أعلى {Scry:plural:بطاقة|[blue]{Scry:diff()}[/blue] بطاقات} في [gold]كومة السحب[/gold]. يمكنك التخلص من {Scry:plural:البطاقة|أي منها}.",
+  "BASELIB-SCRY.smartTitle": "استبصار {Scry}",
+  "BASELIB-SCRY.title": "استبصار"
+}
