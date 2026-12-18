@@ -10,4 +10,10 @@ public class BaseLibKeywords
     /// A card that removes itself from the deck when played.
     /// </summary>
     [CustomEnum] [KeywordProperties(AutoKeywordPosition.After)] public static CardKeyword Purge;
+    
+    /// See GravePatch
+    /// <summary>
+    /// A card that starts in the discard pile.
+    /// </summary>
+    [CustomEnum] [KeywordProperties(AutoKeywordPosition.After)] public static CardKeyword Grave;
 }
