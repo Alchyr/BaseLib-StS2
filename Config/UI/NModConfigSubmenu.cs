@@ -394,6 +394,9 @@ public partial class NModConfigSubmenu : NSubmenu
 
         try
         {
+            // Don't show the controls: they would show defaults, which the user could take for their settings
+            if (config.HasUnreadSettings) throw new InvalidOperationException("The saved settings couldn't be read.");
+
             config.SetupConfigUI(_optionContainer);
             _modLoadFailed = false;
         }
@@ -411,6 +414,13 @@ public partial class NModConfigSubmenu : NSubmenu
                           "This is either because the mod set something up incorrectly, or a " +
                           "compatibility issue.\n" +
                           $"Try updating BaseLib and {modName}, if newer versions exist.[/center]";
+            if (config.HasUnreadSettings)
+            {
+                message = $"[center]Couldn't read the saved settings for {modName}. " +
+                          "Another program may be using the file.\n" +
+                          "Your settings are safe. Restart the game to try again.[/center]";
+            }
+
             var errorLabel = ModConfig.CreateRawLabelControl(message, 32);
 
             errorLabel.FitContent = true;

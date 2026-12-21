@@ -1,7 +1,6 @@
 ﻿using System.ComponentModel;
 using System.Reflection;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using BaseLib.Config.UI;
 using BaseLib.Extensions;
 using Godot;
@@ -40,7 +39,11 @@ public static class NGameQuitModConfigSavePatch
     }
 }
 
-public abstract partial class ModConfig
+/// <summary>
+/// Base class for a mod's settings: the static properties of the subclass. They are stored in BaseLib's mod storage,
+/// normally in one file per assembly, named after it.
+/// </summary>
+public abstract class ModConfig
 {
     private const string SettingsTheme = "res://themes/settings_screen_line_header.tres";
 
@@ -52,15 +55,15 @@ public abstract partial class ModConfig
     public event Action? OnConfigReloaded;
     public void ConfigReloaded() => OnConfigReloaded?.Invoke();
 
-    private readonly string _path;
+    private ModConfigFile? _file; // Null if there are no settings to store, or no access to the storage
     public string ModPrefix { get; private set; }
     [ConfigIgnore] public string? ModId { get; set; } // Injected by ModConfigRegistry
 
     private readonly string _modConfigName;
-    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
     private CancellationTokenSource? _saveDebounceToken;
     private readonly SemaphoreSlim _configFileLock = new SemaphoreSlim(1, 1);
     private readonly Lock _debounceLock = new();
+    private int _failedSaves; // In a row
 
     protected readonly List<PropertyInfo> ConfigProperties = [];
     private readonly Dictionary<string, object?> _defaultValues = new();
@@ -95,36 +98,33 @@ public abstract partial class ModConfig
         TypeDescriptor.AddAttributes(typeof(Color), new TypeConverterAttribute(typeof(GodotColorConverter)));
     }
 
-    public ModConfig(string? filename = null)
+    protected ModConfig() : this(null) { }
+
+    /// <summary>
+    /// Only for mods that passed a filename to older BaseLib versions.
+    /// </summary>
+    /// <param name="legacyFilename">Only used to find the settings saved by older BaseLib versions; it doesn't affect
+    /// where they are stored now. A released mod that passes it should keep doing so, or its users may lose their
+    /// settings.</param>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public ModConfig(string? legacyFilename)
     {
         ModPrefix = GetType().GetPrefix();
         ModId = null;
-        var rootNamespace = GetType().GetRootNamespace();
-
-        if (string.IsNullOrEmpty(rootNamespace) && string.IsNullOrEmpty(filename))
-        {
-            var message = "Cannot determine a safe configuration file path for " +
-                          $"{_modConfigName} (assembly {GetType().Assembly.GetName().Name}). " +
-                          "You must either place your configuration class inside a namespace, " +
-                          "or explicitly provide a filename in the constructor.";
-            ModConfigLogger.Error(message); // Shows it in the GUI when opening ANY mod config menu
-            throw new InvalidOperationException(message);
-        }
-
-        var defaultFilename = SpecialCharRegex().Replace(rootNamespace, "");
-        _modConfigName = defaultFilename;
-
-        filename = filename == null ? defaultFilename : SpecialCharRegex().Replace(filename, "");
-        if (!filename.Contains('.')) filename += ".cfg";
-
-        _path = Path.Combine(OS.GetUserDataDir(), "mod_configs", filename);
+        _modConfigName = GetType().Assembly.GetName().Name!;
 
         CheckConfigProperties();
-        Init();
+        Init(legacyFilename);
     }
 
     public bool HasSettings() => ConfigProperties.Count > 0;
     public bool HasVisibleSettings() => _hasVisibleSettings;
+
+    /// <summary>
+    /// True if there are saved settings that couldn't be read. The properties then have their default values, and saving
+    /// is refused, as it would overwrite the saved settings. A later successful <see cref="Load()"/> clears it.
+    /// </summary>
+    internal bool HasUnreadSettings { get; private set; }
 
     /// <summary>
     /// If true, this ModConfig will show up in the mod list. By default, a mod is shown if it has any visible setting
@@ -192,15 +192,35 @@ public abstract partial class ModConfig
 
     public abstract void SetupConfigUI(Control optionContainer);
 
-    private void Init()
+    private void Init(string? legacyFilename)
     {
         foreach (var property in ConfigProperties)
         {
             _defaultValues.TryAdd(property.Name, property.GetValue(null));
         }
 
-        if (File.Exists(_path)) Load();
-        else Save(); // Save default values
+        if (!HasSettings()) return;
+
+        try
+        {
+            _file = new ModConfigFile(GetType(), legacyFilename);
+
+            if (_file.HasSavedFile)
+            {
+                HasUnreadSettings = true; // Until Load() has read them
+                Load();
+            }
+            else Save(); // Save default values
+        }
+        catch (Exception e)
+        {
+            // Probably a game update that changed ModStorage. Go on without a file, so that the mods still load.
+            _file = null;
+            HasUnreadSettings = false;
+            ModConfigLogger.Error("BaseLib failed to access its ModStorage. All mods use their default settings for now, " +
+                                  "and changes to them won't be saved. Updating BaseLib may fix this.");
+            BaseLibMain.Logger.Error($"Can't store the settings of {GetType().FullName}: {e}");
+        }
     }
 
     public void Changed()
@@ -282,7 +302,7 @@ public abstract partial class ModConfig
         }
         catch (Exception ex)
         {
-            ModConfigLogger.Error($"Failed to save config for {_modConfigName}: {ex.Message}");
+            ModConfigLogger.Error($"Failed to save config for {_modConfigName}: {ex.Message}", false);
         }
     }
 
@@ -300,11 +320,24 @@ public abstract partial class ModConfig
         }
 
         try { SaveInternal(); }
+        catch (Exception ex)
+        {
+            ModConfigLogger.Error($"Failed to save config {_modConfigName}.");
+            BaseLibMain.Logger.Error(ex.ToString());
+        }
         finally { _configFileLock.Release(); }
     }
 
     private void SaveInternal()
     {
+        if (_file == null) return;
+
+        if (HasUnreadSettings)
+        {
+            ModConfigLogger.Warn($"Not saving config {_modConfigName}: its saved settings couldn't be read, and would be overwritten.");
+            return;
+        }
+
         Dictionary<string, string> values = [];
 
         // Convert all the values
@@ -343,33 +376,15 @@ public abstract partial class ModConfig
             return;
         }
 
-        // Serialize to JSON and write to the config file
-        // To prevent corruption on write failures, we first write to a temporary file, and if successful,
-        // replace the config file with the temporary file.
-        var tempFile = _path + ".new";
-        try
+        if (_file.Write(values))
         {
-            new FileInfo(_path).Directory?.Create();
+            _failedSaves = 0;
+            return;
+        }
 
-            using (var fileStream = File.Create(tempFile))
-            {
-                JsonSerializer.Serialize(fileStream, values, JsonOptions);
-            }
-
-            File.Move(tempFile, _path, overwrite: true);
-        }
-        catch (Exception e)
-        {
-            ModConfigLogger.Error($"Failed to save config {_modConfigName}: {e.Message}");
-        }
-        finally
-        {
-            try
-            {
-                File.Delete(tempFile);
-            }
-            catch  { /* ignore */ }
-        }
+        _failedSaves++;
+        ModConfigLogger.Error($"Failed to save config {_modConfigName}. Saving will be tried again.", _failedSaves == 1);
+        if (_failedSaves <= 3) SaveDebounced(2000); // After that, the next change or quitting the game saves again
     }
 
     public void Load()
@@ -392,33 +407,52 @@ public abstract partial class ModConfig
 
     private void LoadInternal()
     {
-        if (!File.Exists(_path))
-        {
-            ModConfigLogger.Error($"Load for {_modConfigName} failed. File not found: {_path}");
-            return;
-        }
+        if (_file == null) return;
 
-        // Missing fields or bad values (will overwrite the config if true)
+        // On a reload, the values in memory are the user's settings, not the defaults
+        var isReload = !HasUnreadSettings;
+        var result = _file.Read(out var values);
+        if (result != ModConfigFile.ReadResult.Unreadable) HasUnreadSettings = false;
+
+        // Missing or bad values, or an empty or corrupt file. If true, the file is re-saved below to repair it.
         var hasSoftErrors = false;
 
-        try
+        switch (result)
         {
-            Dictionary<string, string>? values;
-            using (var fileStream = File.OpenRead(_path))
-            {
-                values = JsonSerializer.Deserialize<Dictionary<string, string>>(fileStream);
-            }
+            case ModConfigFile.ReadResult.Missing:
+                ModConfigLogger.Error($"Load for {_modConfigName} failed. File not found: {_file.FileName}");
+                return;
 
-            if (values == null)
-            {
-                ModConfigLogger.Warn($"Config file {_modConfigName} was empty or null. Will re-save using default values.");
+            case ModConfigFile.ReadResult.Unreadable when isReload:
+                // Only this reload failed: the current values are fine, and can still be saved
+                ModConfigLogger.Warn($"Couldn't reload the settings for {_modConfigName}, keeping the current values.");
+                return;
+
+            case ModConfigFile.ReadResult.Unreadable:
+                ModConfigLogger.Error($"Couldn't read the saved settings for {_modConfigName}. " +
+                                      "Another program may be using the file.\n" +
+                                      $"Your settings are safe, but {_modConfigName} uses its default settings for now. " +
+                                      "Restart the game to try again.");
+                return;
+
+            case ModConfigFile.ReadResult.Empty:
+                ModConfigLogger.Warn($"Config file {_modConfigName} was empty or null, likely due to a previous crash. " +
+                                     (isReload ? "Keeping the current values." : "Restoring config to defaults."));
                 hasSoftErrors = true;
-            }
-            else
-            {
+                break;
+
+            case ModConfigFile.ReadResult.Corrupt:
+                ModConfigLogger.Error(
+                    $"Failed to parse mod configuration for {_modConfigName}; the file is corrupt.\n" +
+                    $"The broken file was kept as: {_file.BrokenFileName}\n" +
+                    (isReload ? "The current settings were kept." : "The mod's configuration has been restored to default."));
+                hasSoftErrors = true;
+                break;
+
+            case ModConfigFile.ReadResult.Ok:
                 foreach (var property in ConfigProperties)
                 {
-                    if (!values.TryGetValue(property.Name, out var value))
+                    if (!values!.TryGetValue(property.Name, out var value))
                     {
                         // Missing value; might be due to a new mod version, etc. Re-save later to fill it in.
                         ModConfigLogger.Warn($"Config {_modConfigName} has no value for {property.Name}; will re-save to fill in the default.");
@@ -431,43 +465,13 @@ public abstract partial class ModConfig
 
                 if (hasSoftErrors)
                     ModConfigLogger.Warn($"Loaded config {_modConfigName} with some missing or invalid fields.");
-            }
-        }
-        catch (JsonException)
-        {
-            var fileInfo = new FileInfo(_path);
-
-            if (!fileInfo.Exists || fileInfo.Length == 0)
-            {
-                ModConfigLogger.Warn($"Config file {_modConfigName} was missing or empty, likely due to a previous crash. Restoring config to defaults.");
-            }
-            else
-            {
-                var brokenPath = _path + ".broken";
-                try
-                {
-                    File.Move(_path, brokenPath, overwrite: true);
-                }
-                catch { /* ignore */ }
-
-                ModConfigLogger.Error(
-                    $"Failed to parse mod configuration for {_modConfigName}; the file is corrupt.\n" +
-                    $"The broken file was backed up to: {brokenPath}\n" +
-                    $"The mod's configuration has been restored to default.");
-            }
-
-            hasSoftErrors = true;
-        }
-        catch (Exception e)
-        {
-            ModConfigLogger.Error($"Unexpected error loading config {_modConfigName}: {e.Message}");
-            return;
+                break;
         }
 
         if (!hasSoftErrors) return;
 
         // If we got here via Load() we hold _configFileLock, so we can't call Save() here, or it will deadlock
-        ModConfigLogger.Warn($"Saving fresh config for {_modConfigName} to correct soft errors (missing fields, invalid fields).");
+        ModConfigLogger.Warn($"Re-saving config {_modConfigName} to repair missing or invalid values.");
         SaveInternal();
     }
 
@@ -650,7 +654,4 @@ public abstract partial class ModConfig
 
         pendingMessages.Clear();
     }
-
-    [GeneratedRegex("[^a-zA-Z0-9_.]")]
-    private static partial Regex SpecialCharRegex();
 }
