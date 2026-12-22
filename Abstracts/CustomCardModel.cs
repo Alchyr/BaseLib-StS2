@@ -84,6 +84,10 @@ public abstract class CustomCardModel : CardModel, ICustomModel, ILocalizationPr
               "However, this method will likely not be removed for a long time to maintain compatibility. " +
               "Still, if you are actively working on a mod, please replace this with PortraitPath.")]
     public virtual string? CustomPortraitPath => null;
+
+    /// <inheritdoc />
+    public override string PortraitPath => CustomPortraitPath ?? base.PortraitPath;
+
     /// <summary>
     /// If you want to provide a Texture2D in a different way than the standard portrait loading.
     /// Otherwise, just override <see cref="CardModel.PortraitPath"/>.
@@ -299,14 +303,7 @@ class CustomCardPortrait
         if (__instance is not CustomCardModel customCard) return true;
 
         __result = customCard.CustomPortrait;
-        if (__result != null) {
-            return true;
-        } else if (customCard.CustomPortraitPath != null) {
-            __result = ResourceLoader.Load<Texture2D>(customCard.CustomPortraitPath);
-        } else {
-            return true;
-        }
-        return false;
+        return __result != null;
     }
 }
 
