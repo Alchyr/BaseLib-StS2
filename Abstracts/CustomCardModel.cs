@@ -89,6 +89,11 @@ public abstract class CustomCardModel : CardModel, ICustomModel, ILocalizationPr
     /// Otherwise, just override <see cref="CardModel.PortraitPath"/>.
     /// </summary>
     public virtual Texture2D? CustomPortrait => null;
+    /// <summary>
+    /// If you want to provide a Texture2D in a different way than the standard portrait loading for the card
+    /// inspection screen. Otherwise, just override <see cref="CardModel.PortraitPngPath"/>.
+    /// </summary>
+    public virtual Texture2D? CustomBigPortrait => null;
     public virtual List<(string, string)>? Localization => null;
     
     
@@ -293,14 +298,28 @@ class CustomCardPortrait
     {
         if (__instance is not CustomCardModel customCard) return true;
 
-        if (customCard.CustomPortrait != null) {
-            __result = customCard.CustomPortrait;
+        __result = customCard.CustomPortrait;
+        if (__result != null) {
+            return true;
         } else if (customCard.CustomPortraitPath != null) {
             __result = ResourceLoader.Load<Texture2D>(customCard.CustomPortraitPath);
         } else {
             return true;
         }
         return false;
+    }
+}
+
+[HarmonyPatch(typeof(CardModel), nameof(CardModel.BigPortrait), MethodType.Getter)]
+class CustomBigCardPortrait
+{
+    [HarmonyPrefix]
+    static bool UseAltTexture(CardModel __instance, ref Texture2D? __result)
+    {
+        if (__instance is not CustomCardModel customCard) return true;
+
+        __result = customCard.CustomBigPortrait;
+        return __result != null;
     }
 }
 
