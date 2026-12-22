@@ -80,7 +80,14 @@ public abstract class CustomCardModel : CardModel, ICustomModel, ILocalizationPr
     /// </summary>
     public virtual string? CustomBannerMaterialPath => null;
     
+    [Obsolete("PortraitPath is now virtual and can be overridden. " +
+              "However, this method will likely not be removed for a long time to maintain compatibility. " +
+              "Still, if you are actively working on a mod, please replace this with PortraitPath.")]
     public virtual string? CustomPortraitPath => null;
+    /// <summary>
+    /// If you want to provide a Texture2D in a different way than the standard portrait loading.
+    /// Otherwise, just override <see cref="CardModel.PortraitPath"/>.
+    /// </summary>
     public virtual Texture2D? CustomPortrait => null;
     public virtual List<(string, string)>? Localization => null;
     
