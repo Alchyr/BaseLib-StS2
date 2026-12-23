@@ -10,6 +10,7 @@ namespace BaseLib.Config;
 /// <summary>
 /// The file that stores one <see cref="ModConfig"/>'s values, in BaseLib's mod storage. It has no locking of its own:
 /// <see cref="ModConfig"/> calls it under its config file lock.
+/// The file is one JSON object, with the property names as keys. Keys starting with <c>$</c> are reserved for BaseLib.
 /// </summary>
 internal sealed class ModConfigFile
 {
@@ -38,8 +39,9 @@ internal sealed class ModConfigFile
     private readonly string _name;
     private readonly LegacyConfigMigration _legacy;
 
-    // The file's text as of the last read or write, to skip saves that change nothing. Null if it must be written.
-    private string? _lastPersistedText;
+    // The file's entries as of the last read or write, to skip saves that change nothing, and to keep entries that
+    // aren't properties (e.g. of a newer mod version). Null if the file must be written.
+    private Dictionary<string, JsonElement>? _stored;
 
     /// <summary>The file name, for messages (e.g. <c>MyMod.json</c>).</summary>
     public string FileName => Path.GetFileName(_name);
@@ -100,7 +102,7 @@ internal sealed class ModConfigFile
     /// Reads and parses the file. If there is none, migrates the one from older BaseLib versions, if any.
     /// </summary>
     /// <param name="values">The stored values; only set for <see cref="ReadResult.Ok"/>.</param>
-    public ReadResult Read(out Dictionary<string, string>? values)
+    public ReadResult Read(out Dictionary<string, JsonElement>? values)
     {
         values = null;
         string? text;
@@ -108,9 +110,9 @@ internal sealed class ModConfigFile
         if (Exists)
         {
             text = ReadTextWithRetry();
-            if (text != null && Parse(text, out values) != ReadResult.Ok)
+            if (text != null && Parse(text, out _) != ReadResult.Ok)
             {
-                // Another program may have been in the middle of writing it
+                // Retry: another program may have been in the middle of writing it
                 Thread.Sleep(100);
                 text = ReadTextWithRetry();
             }
@@ -127,7 +129,16 @@ internal sealed class ModConfigFile
         else return ReadResult.Missing;
 
         var result = Parse(text, out values);
-        _lastPersistedText = result == ReadResult.Ok ? text : null;
+
+        // Drop invalid entries, as they would make every save fail. A dropped setting gets its default value.
+        foreach (var (key, value) in values ?? [])
+        {
+            if (IsUsable(value)) continue;
+            BaseLibMain.Logger.Warn($"Ignoring the entry {key} in config file {FileName}: its value is invalid.");
+            values!.Remove(key);
+        }
+
+        _stored = values;
         if (result != ReadResult.Corrupt) return result;
 
         // Copy, not move: the file must still be there if saving the defaults fails or the game crashes.
@@ -151,14 +162,14 @@ internal sealed class ModConfigFile
         return text;
     }
 
-    private static ReadResult Parse(string text, out Dictionary<string, string>? values)
+    private static ReadResult Parse(string text, out Dictionary<string, JsonElement>? values)
     {
         values = null;
         if (string.IsNullOrWhiteSpace(text)) return ReadResult.Empty;
 
         try
         {
-            values = JsonSerializer.Deserialize<Dictionary<string, string>>(text);
+            values = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(text);
             return values == null ? ReadResult.Empty : ReadResult.Ok;
         }
         catch (JsonException)
@@ -167,18 +178,36 @@ internal sealed class ModConfigFile
         }
     }
 
-    /// <summary>
-    /// Writes the values to the file. Does nothing if the file already has these values.
-    /// </summary>
-    /// <param name="values">The values to store.</param>
-    /// <returns>False if the write failed; the old file is then intact.</returns>
-    public bool Write(Dictionary<string, string> values)
+    // JsonElement accepts some invalid values when parsing, and only throws when they are used.
+    // Check them immediately to avoid issues later.
+    private static bool IsUsable(JsonElement value)
     {
-        var text = JsonSerializer.Serialize(values, JsonOptions);
-        if (text == _lastPersistedText && Exists) return true;
-        if (!_storage.WriteText(_name, text)) return false;
+        try
+        {
+            return JsonElement.DeepEquals(value, value);
+        }
+        catch (Exception e) when (e is InvalidOperationException or ArgumentOutOfRangeException)
+        {
+            return false;
+        }
+    }
 
-        _lastPersistedText = text;
+    /// <summary>
+    /// Writes the values to the file, and keeps its other entries. Does nothing if that wouldn't change the file.
+    /// </summary>
+    /// <param name="values">The values to store. The file's other entries are added to it.</param>
+    /// <returns>False if the write failed; the old file is then intact.</returns>
+    public bool Write(Dictionary<string, JsonElement> values)
+    {
+        foreach (var (key, value) in _stored ?? []) values.TryAdd(key, value);
+
+        // All stored keys are in values now, so if the counts are equal, the keys are too
+        if (values.Count == _stored?.Count && values.All(v => JsonElement.DeepEquals(v.Value, _stored[v.Key])) && Exists)
+            return true;
+
+        if (!_storage.WriteText(_name, JsonSerializer.Serialize(values, JsonOptions))) return false;
+
+        _stored = values;
         return true;
     }
 }

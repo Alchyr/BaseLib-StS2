@@ -1,6 +1,7 @@
 ﻿using System.ComponentModel;
 using System.Reflection;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using BaseLib.Config.UI;
 using BaseLib.Extensions;
 using Godot;
@@ -46,6 +47,10 @@ public static class NGameQuitModConfigSavePatch
 public abstract class ModConfig
 {
     private const string SettingsTheme = "res://themes/settings_screen_line_header.tres";
+
+    // NaN and infinity don't exist in JSON; this stores them as strings instead of throwing
+    private static readonly JsonSerializerOptions PrimitiveOptions = new()
+        { NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals };
 
     /// <summary>
     /// Event that fires when <see cref="Changed()"/> is called. Custom controls must call Changed() when mutating
@@ -338,42 +343,20 @@ public abstract class ModConfig
             return;
         }
 
-        Dictionary<string, string> values = [];
+        Dictionary<string, JsonElement> values = [];
 
-        // Convert all the values
-        try
+        // Convert all the values. If one fails, the file keeps its stored value.
+        foreach (var property in ConfigProperties)
         {
-            foreach (var property in ConfigProperties)
+            try
             {
-                var value = property.GetValue(null);
-                string? stringVal = null;
-
-                if (property.GetCustomAttribute<ConfigSerializeAttribute>() != null)
-                {
-                    stringVal = JsonSerializer.Serialize(value, property.PropertyType);
-                    BaseLibMain.Logger.Info($"Json serialized: '{stringVal}'");
-                }
-                else
-                {
-                    var converter = TypeDescriptor.GetConverter(property.PropertyType);
-                    stringVal = converter.ConvertToInvariantString(value);
-                }
-
-                if (stringVal != null)
-                    values.Add(property.Name, stringVal);
-                else
-                {
-                    ModConfigLogger.Warn(
-                        $"Failed to convert {_modConfigName} property {property.Name} to string for saving; " +
-                        "it will be omitted.");
-                }
+                values.Add(property.Name, ToJson(property));
             }
-        }
-        catch (Exception)
-        {
-            // During testing, I have never seen an exception here, but let's avoid a game crash/menu hang, etc.
-            ModConfigLogger.Error($"Failed to save config {_modConfigName}: unknown error during conversion.", false);
-            return;
+            catch (Exception ex)
+            {
+                ModConfigLogger.Warn($"Failed to convert {_modConfigName} property {property.Name} for saving; " +
+                                     $"any previously saved value is kept. Error: {ex.Message}");
+            }
         }
 
         if (_file.Write(values))
@@ -385,6 +368,28 @@ public abstract class ModConfig
         _failedSaves++;
         ModConfigLogger.Error($"Failed to save config {_modConfigName}. Saving will be tried again.", _failedSaves == 1);
         if (_failedSaves <= 3) SaveDebounced(2000); // After that, the next change or quitting the game saves again
+    }
+
+    private static JsonElement ToJson(PropertyInfo property)
+    {
+        var value = property.GetValue(null);
+
+        if (property.GetCustomAttribute<ConfigSerializeAttribute>() != null)
+        {
+            var element = JsonSerializer.SerializeToElement(value, property.PropertyType);
+
+            // Older versions stored all values as strings of JSON, so when loading, a string is always parsed as
+            // JSON. A value that is itself a string must therefore be stored that way.
+            return element.ValueKind == JsonValueKind.String ? JsonSerializer.SerializeToElement(element.GetRawText()) : element;
+        }
+
+        // Numbers, bools and chars (but not enums, which aren't primitive)
+        if (value is decimal || value?.GetType().IsPrimitive == true)
+            return JsonSerializer.SerializeToElement(value, value.GetType(), PrimitiveOptions);
+
+        return JsonSerializer.SerializeToElement(
+            TypeDescriptor.GetConverter(property.PropertyType).ConvertToInvariantString(value)
+            ?? throw new InvalidOperationException("Converter returned null."));
     }
 
     public void Load()
@@ -476,19 +481,21 @@ public abstract class ModConfig
     }
 
     // Convert a single value and update the property. Return true on success, false on failure.
-    private static bool TryApplyPropertyValue(PropertyInfo property, string value)
+    // Any value may be stored as a string, as older BaseLib versions did.
+    private static bool TryApplyPropertyValue(PropertyInfo property, JsonElement value)
     {
         try
         {
             object? configVal = null;
+            var text = value.ValueKind == JsonValueKind.String ? value.GetString()! : value.GetRawText();
             if (property.GetCustomAttribute<ConfigSerializeAttribute>() != null)
             {
-                configVal = JsonSerializer.Deserialize(value, property.PropertyType);
+                configVal = JsonSerializer.Deserialize(text, property.PropertyType);
             }
-            else
+            else if (value.ValueKind != JsonValueKind.Null)
             {
                 var converter = TypeDescriptor.GetConverter(property.PropertyType);
-                configVal = converter.ConvertFromInvariantString(value);
+                configVal = converter.ConvertFromInvariantString(text);
             }
 
             if (configVal == null)
