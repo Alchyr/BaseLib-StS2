@@ -49,6 +49,10 @@ public class ExtraCardUi
             case CardUiPositioning.Left:
                 //center x is -166 + 36, starting y of enchant tab is -116 with a height of 54
                 float baseY = -116f;
+                if (AnythingAroundEnergy(card))
+                {
+                    baseY += NCard._enchantmentTabStarLabelOffset;
+                }
                 if (card.EnchantmentTab.Visible)
                 {
                     baseY += card.EnchantmentTab.Size.Y;
@@ -227,13 +231,19 @@ public class ExtraCardUi
             .Match(new CallMatcher(typeof(CardModel).PropertyGetter(nameof(CardModel.HasStarCostX))))
             .Insert([
                 CodeInstruction.LoadArgument(0),
-                CodeInstruction.Call(typeof(ExtraCardUi), nameof(OrAnythingAroundEnergy))
+                CodeInstruction.Call(typeof(ExtraCardUi), nameof(CustomUiAroundEnergy))
             ]);
     }
 
-    static bool OrAnythingAroundEnergy(bool hasStarCostX, NCard nCard)
+    static bool AnythingAroundEnergy(NCard nCard)
     {
-        return hasStarCostX || 
+        var model = nCard.Model;
+        return (model != null && (model.HasStarCostX || model.CurrentStarCost >= 0)) || 
+               RegisteredControls(CardUiPositioning.AroundCost).Select(getControl => getControl(nCard)).Any(control => control.Visible);
+    }
+    static bool CustomUiAroundEnergy(bool original, NCard nCard)
+    {
+        return original || 
                RegisteredControls(CardUiPositioning.AroundCost).Select(getControl => getControl(nCard)).Any(control => control.Visible);
     }
 
