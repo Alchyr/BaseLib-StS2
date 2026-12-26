@@ -83,7 +83,14 @@ public class ExtraCardUi
         return Vector2.Zero;
     }
 
+    /// <summary>
+    /// All registered controls that will be automatically managed for specific positions.
+    /// </summary>
     private static readonly Dictionary<CardUiPositioning, List<Func<NCard, Control>>> _controlsForPosition = [];
+    /// <summary>
+    /// Equivalent to getting a specific value from _controlsForPosition, with a default value of an empty list
+    /// for values that have not yet been registered.
+    /// </summary>
     private static List<Func<NCard, Control>> RegisteredControls(CardUiPositioning positioning)
     {
         if (!_controlsForPosition.TryGetValue(positioning, out var getters))
@@ -211,6 +218,24 @@ public class ExtraCardUi
                 CodeInstruction.Call(typeof(ExtraCardUi), nameof(OnReload))
             ]);
     }
+    
+    [HarmonyPatch(typeof(NCard), nameof(NCard.UpdateEnchantmentVisuals))]
+    [HarmonyTranspiler]
+    static List<CodeInstruction> AdjustPositionIfAnyAroundCost(IEnumerable<CodeInstruction> code)
+    {
+        return new InstructionPatcher(code)
+            .Match(new CallMatcher(typeof(CardModel).PropertyGetter(nameof(CardModel.HasStarCostX))))
+            .Insert([
+                CodeInstruction.LoadArgument(0),
+                CodeInstruction.Call(typeof(ExtraCardUi), nameof(OrAnythingAroundEnergy))
+            ]);
+    }
+
+    static bool OrAnythingAroundEnergy(bool hasStarCostX, NCard nCard)
+    {
+        return hasStarCostX || 
+               RegisteredControls(CardUiPositioning.AroundCost).Select(getControl => getControl(nCard)).Any(control => control.Visible);
+    }
 
     [HarmonyPatch(typeof(NCard), nameof(NCard._Ready))]
     [HarmonyPostfix]
@@ -229,41 +254,5 @@ public class ExtraCardUi
             UpdatePositions(__instance, controlSet.Key);
         }
     }
-    
-    /*public static AddedNode<NCard, NAdditionalCostDisplay> Node = new((card) =>
-    {
-        //would probably suggest loading from scene rather than this manual setup
-        var control = new NAdditionalCostDisplay();
-        
-        var tex = ResourceLoader.Load<Texture2D>("res://BaseLibTests/images/powers/power.png");
-        
-        var size = tex.GetSize();
-        var texRect = new TextureRect();
-        texRect.Name = tex.ResourcePath;
-        texRect.Size = new(50, 50);
-        texRect.Texture = tex;
-        texRect.PivotOffset = size / 2f;
-        texRect.ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize;
-        texRect.StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered;
-        texRect.MouseFilter = Control.MouseFilterEnum.Ignore;
-        
-        control.Size = new(50, 50);
-        control.Position = new(-126, -231);
-        control.AddChild(texRect);
-        
-        var label = new Label { Text = "1" };
-        label.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.Center);
-        control.AddChild(label);
-
-        //For cards specifically, this is necessary to use the CardContainer instead of the NCard parent node, 
-        //which does not receive all the transforms.
-        var cardContainer = card.GetChild(0)!;
-        cardContainer.AddChild(control);
-
-        //Changing position to before the star icon node.
-        cardContainer.MoveChild(control, cardContainer.GetNode("%StarIcon").GetIndex());
-
-        return control;
-    });*/
 }
 
